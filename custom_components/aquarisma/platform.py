@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import AquarismaEntity
 from .lifecycle import other_claims
-from .plan import device_ids, entity_specs, owned_aquarium_ids, reconcile
+from .plan import device_ids, entity_specs, hub_specs, owned_aquarium_ids, reconcile, tablet_specs
 
 
 async def async_setup_platform_entities(
@@ -41,6 +41,10 @@ async def async_setup_platform_entities(
                 spec
                 for spec in entity_specs(snapshot)
                 if spec["domain"] == domain and spec["aquarium_id"] in owned
+            ] + [
+                spec
+                for spec in hub_specs(snapshot) + tablet_specs(snapshot)
+                if spec["domain"] == domain
             ]
         desired, removable = reconcile(set(known), specs, status, complete)
         for unique_id in removable:

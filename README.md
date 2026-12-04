@@ -1,6 +1,6 @@
 # Aquarisma for Home Assistant
 
-Custom integration for [Aquarisma](https://github.com/Tixima/AquaVault). Home Assistant polls the Aquarisma integration API. There is no MQTT broker, no local bridge, and no client secret in this code.
+Custom integration for [Aquarisma](https://aquarisma.com). Home Assistant polls the Aquarisma integration API. There is no MQTT broker, no local bridge, and no client secret in this code.
 
 Home Assistant 2026.11 or newer includes the Marketplace. That is the current Home Assistant Community Store. The separate HACS custom integration is not installed on that version.
 
@@ -29,6 +29,9 @@ On Home Assistant 2026.10 or older, the separate HACS integration can still inst
 
 - One device per aquarium, with sensors for water, feeding, care, livestock, and assigned food.
 - A calendar per aquarium.
+- Battery level, charging state, and reachability of the tablets you manage (version 1.4.0, new read permission).
+- Days since the last water change, days running, and a locked state per aquarium.
+- A blueprint for a low tablet battery notification in `blueprints/automation/aquarisma`.
 - Buttons only when a single feeding or a single care task can be identified.
 - Repairs when the snapshot schema is newer than this integration, when no aquarium is shared, or when another connection already owns the device.
 - English and German names. The entity id is chosen from the language that was active when the entity was created.
@@ -44,4 +47,4 @@ python3 tests/test_contract.py
 bash scripts/package.sh
 ```
 
-Inside the Aquarisma application repository the same commands are `python3 integrations/home-assistant/tests/test_contract.py` and `bash integrations/home-assistant/scripts/package.sh`. The package script copies this folder into `dist/`. It does not publish a release.
+The package script (`bash scripts/package.sh`) copies this folder into `dist/`. It does not publish a release.

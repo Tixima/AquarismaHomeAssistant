@@ -20,6 +20,7 @@ _DEVICE_CLASS = {
     "temperature": SensorDeviceClass.TEMPERATURE,
     "ph": SensorDeviceClass.PH,
     "timestamp": SensorDeviceClass.TIMESTAMP,
+    "battery": SensorDeviceClass.BATTERY,
     "volume_storage": SensorDeviceClass.VOLUME_STORAGE,
 }
 

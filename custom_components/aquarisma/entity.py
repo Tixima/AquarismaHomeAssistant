@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -54,12 +54,22 @@ class AquarismaEntity(CoordinatorEntity[AquarismaCoordinator]):
         if not self.coordinator.last_update_success:
             return False
         data = self.coordinator.data if isinstance(self.coordinator.data, dict) else {}
+        if self.spec.get("hub"):
+            return isinstance(data.get("discover"), dict)
+        if self.spec.get("device_kind") in ("tablet", "fleet"):
+            return isinstance(data.get("tablets"), list)
         if data.get("complete") is False:
             return True
         return self._aquarium() is not None
 
     @property
     def device_info(self) -> DeviceInfo:
+        if self.spec.get("hub"):
+            return self._hub_device()
+        if self.spec.get("device_kind") == "tablet":
+            return self._tablet_device()
+        if self.spec.get("device_kind") == "fleet":
+            return self._fleet_device()
         aquarium = self._aquarium() or {}
         team = aquarium.get("team") if isinstance(aquarium.get("team"), dict) else {}
         base = str(self.coordinator.entry.data.get(CONF_BASE_URL, "")).rstrip("/")
@@ -77,6 +87,39 @@ class AquarismaEntity(CoordinatorEntity[AquarismaCoordinator]):
         data = self.coordinator.data if isinstance(self.coordinator.data, dict) else {}
         if data.get("api_version"):
             info["sw_version"] = str(data["api_version"])
+        return DeviceInfo(**info)
+
+
+    def _tablet_device(self) -> DeviceInfo:
+        label = str(self.spec.get("label") or "").strip()
+        info: dict[str, Any] = {
+            "identifiers": {(DOMAIN, str(self.spec["aquarium_id"]))},
+            "name": f"Aquarisma Tablet {label}".strip(),
+            "manufacturer": MANUFACTURER,
+            "model": "Tablet",
+        }
+        if self.spec.get("team_name"):
+            info["suggested_area"] = str(self.spec["team_name"])
+        return DeviceInfo(**info)
+
+    def _fleet_device(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, str(self.spec["aquarium_id"]))},
+            name="Aquarisma Tablets",
+            manufacturer=MANUFACTURER,
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    def _hub_device(self) -> DeviceInfo:
+        base = str(self.coordinator.entry.data.get(CONF_BASE_URL, "")).rstrip("/")
+        info: dict[str, Any] = {
+            "identifiers": {(DOMAIN, str(self.spec["aquarium_id"]))},
+            "name": "Aquarisma Discover",
+            "manufacturer": MANUFACTURER,
+            "entry_type": DeviceEntryType.SERVICE,
+        }
+        if base:
+            info["configuration_url"] = f"{base}/discover/art-des-tages"
         return DeviceInfo(**info)
 
 

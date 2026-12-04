@@ -349,6 +349,51 @@
       },
       "inventory_expired": {
         "name": "Futter abgelaufen"
+      },
+      "species_of_the_day": {
+        "name": "Art des Tages"
+      },
+      "species_of_the_day_scientific": {
+        "name": "Art des Tages (wissenschaftlich)"
+      },
+      "species_of_the_day_category": {
+        "name": "Art des Tages (Enzyklopädie)"
+      },
+      "species_of_the_day_url": {
+        "name": "Art des Tages (Steckbrief-Link)"
+      },
+      "species_of_the_week": {
+        "name": "Art der Woche"
+      },
+      "active_theme": {
+        "name": "Aktives Thema"
+      },
+      "recommended_species": {
+        "name": "Empfohlene Art"
+      },
+      "recommendation_score": {
+        "name": "Passung der Empfehlung"
+      },
+      "tablet_battery": {
+        "name": "Akku"
+      },
+      "tablet_last_report": {
+        "name": "Letzte Meldung"
+      },
+      "tablets_lowest_battery": {
+        "name": "Niedrigster Tablet-Akku"
+      },
+      "tablets_low": {
+        "name": "Tablets mit schwachem Akku"
+      },
+      "tablets_offline": {
+        "name": "Tablets nicht erreichbar"
+      },
+      "running_days": {
+        "name": "Betriebstage"
+      },
+      "days_since_water_change": {
+        "name": "Tage seit Wasserwechsel"
       }
     },
     "binary_sensor": {
@@ -366,6 +411,18 @@
       },
       "water_change_due": {
         "name": "Wasserwechsel fällig"
+      },
+      "tablet_charging": {
+        "name": "Lädt"
+      },
+      "tablet_battery_low": {
+        "name": "Akku schwach"
+      },
+      "tablet_online": {
+        "name": "Erreichbar"
+      },
+      "aquarium_locked": {
+        "name": "Gesperrt"
       }
     },
     "button": {

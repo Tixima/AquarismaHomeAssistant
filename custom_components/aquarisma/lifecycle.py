@@ -10,7 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import CONF_BASE_URL, DOMAIN, MANUFACTURER
 from .entity import water_model
 from .errors import placeholder
-from .plan import device_ids, device_reconcile, owned_aquarium_ids
+from .plan import HUB_PREFIX, device_ids, device_reconcile, owned_aquarium_ids
 
 
 def _devices_for_entry(registry: dr.DeviceRegistry, entry_id: str) -> list[dr.DeviceEntry]:
@@ -81,7 +81,7 @@ def async_sync_devices(hass: HomeAssistant, entry: ConfigEntry) -> None:
         identifier[1]
         for device in _devices_for_entry(registry, entry.entry_id)
         for identifier in device.identifiers
-        if identifier[0] == DOMAIN
+        if identifier[0] == DOMAIN and not str(identifier[1]).startswith(HUB_PREFIX)
     }
     _kept, gone = device_reconcile(linked, snapshot, status, True)
     # Dropping our link while we are the only config entry deletes the device.

@@ -153,6 +153,51 @@
       },
       "inventory_expired": {
         "default": "mdi:package-variant-remove"
+      },
+      "species_of_the_day": {
+        "default": "mdi:calendar-star"
+      },
+      "species_of_the_day_scientific": {
+        "default": "mdi:format-italic"
+      },
+      "species_of_the_day_category": {
+        "default": "mdi:bookshelf"
+      },
+      "species_of_the_day_url": {
+        "default": "mdi:link-variant"
+      },
+      "species_of_the_week": {
+        "default": "mdi:calendar-week"
+      },
+      "active_theme": {
+        "default": "mdi:palette-swatch"
+      },
+      "recommended_species": {
+        "default": "mdi:fish"
+      },
+      "recommendation_score": {
+        "default": "mdi:check-decagram"
+      },
+      "tablet_battery": {
+        "default": "mdi:tablet"
+      },
+      "tablet_last_report": {
+        "default": "mdi:clock-check-outline"
+      },
+      "tablets_lowest_battery": {
+        "default": "mdi:battery-alert-variant-outline"
+      },
+      "tablets_low": {
+        "default": "mdi:battery-low"
+      },
+      "tablets_offline": {
+        "default": "mdi:tablet-off"
+      },
+      "running_days": {
+        "default": "mdi:calendar-clock"
+      },
+      "days_since_water_change": {
+        "default": "mdi:water-sync"
       }
     },
     "binary_sensor": {
@@ -170,6 +215,18 @@
       },
       "water_change_due": {
         "default": "mdi:water-sync"
+      },
+      "tablet_charging": {
+        "default": "mdi:battery-charging"
+      },
+      "tablet_battery_low": {
+        "default": "mdi:battery-low"
+      },
+      "tablet_online": {
+        "default": "mdi:wifi"
+      },
+      "aquarium_locked": {
+        "default": "mdi:lock-outline"
       }
     },
     "button": {

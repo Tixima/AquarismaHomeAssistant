@@ -116,6 +116,73 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PlanTests(unittest.TestCase):
+    def test_discover_entities_are_hub_entities_and_optional(self):
+        self.assertEqual([], plan.hub_specs(snapshot()))
+        body = snapshot(
+            connection_id="c-1",
+            discover={
+                "species_of_the_day": {"name": "Neon tetra", "scientific_name": "Paracheirodon innesi", "category": "fish", "profile_url": "https://example.test/p", "secret": "x"},
+                "species_of_the_week": None,
+                "active_theme": None,
+            },
+        )
+        specs = {row["unique_id"]: row for row in plan.hub_specs(body)}
+        self.assertEqual("Neon tetra", specs["discover:c-1:species_of_the_day"]["value"])
+        self.assertNotIn("secret", specs["discover:c-1:species_of_the_day"]["attributes"])
+        self.assertIsNone(specs["discover:c-1:species_of_the_week"]["value"])
+        self.assertTrue(all(row["hub"] for row in specs.values()))
+        self.assertNotIn("discover:c-1", plan.device_ids(body))
+
+    def test_tablet_entities_follow_the_snapshot_and_expose_no_credentials(self):
+        self.assertEqual([], plan.tablet_specs(snapshot(connection_id="c-1")))
+        body = snapshot(
+            connection_id="c-1",
+            tablets=[
+                {
+                    "id": "T1",
+                    "label": "Flur",
+                    "team": {"id": "TM1", "name": "Labor"},
+                    "binding": "aquarium",
+                    "aquarium_id": "B1",
+                    "battery": {"level": 15, "charging": False, "low": True},
+                    "reported_at": "2026-12-04T10:00:00+00:00",
+                    "online": True,
+                    "token": "must-not-appear",
+                },
+                {"id": "T2", "label": "Keller", "battery": None, "reported_at": None, "online": False},
+            ],
+        )
+        specs = {row["unique_id"]: row for row in plan.tablet_specs(body)}
+        self.assertEqual(15, specs["tablet:T1:c-1:battery"]["value"])
+        self.assertEqual("%", specs["tablet:T1:c-1:battery"]["unit"])
+        self.assertTrue(specs["tablet:T1:c-1:battery_low"]["value"])
+        self.assertFalse(specs["tablet:T1:c-1:charging"]["value"])
+        self.assertFalse(specs["tablet:T2:c-1:online"]["value"])
+        # Without a battery reading there are no battery entities, only reachability.
+        self.assertNotIn("tablet:T2:c-1:battery", specs)
+        self.assertEqual(15, specs["tablets:c-1:tablets_lowest_battery"]["value"])
+        self.assertEqual(1, specs["tablets:c-1:tablets_low"]["value"])
+        self.assertEqual(1, specs["tablets:c-1:tablets_offline"]["value"])
+        self.assertNotIn("must-not-appear", repr(list(specs.values())))
+        self.assertTrue(all(row["aquarium_id"] not in plan.device_ids(body) for row in specs.values()))
+
+    def test_tablet_translations_and_icons_exist(self):
+        english = json.loads((ROOT / "translations" / "en.json").read_text(encoding="utf8"))
+        for key in ("tablet_battery", "tablet_last_report", "tablets_low", "tablets_offline", "tablets_lowest_battery"):
+            self.assertIn(key, english["entity"]["sensor"])
+        for key in ("tablet_charging", "tablet_battery_low", "tablet_online"):
+            self.assertIn(key, english["entity"]["binary_sensor"])
+
+    def test_recommendation_needs_the_livestock_capability(self):
+        body = snapshot()
+        body["aquariums"][0]["discovery"] = {"status": "current", "type": "stock", "name": "Amano shrimp", "compatibility_score": 91, "recommended_count": 5}
+        without = {row["unique_id"] for row in plan.entity_specs(body)}
+        self.assertNotIn("B1:discovery:species", without)
+        body["aquariums"][0]["capabilities"].append("livestock.read")
+        specs = {row["unique_id"]: row for row in plan.entity_specs(body)}
+        self.assertEqual("Amano shrimp", specs["B1:discovery:species"]["value"])
+        self.assertEqual(91, specs["B1:discovery:score"]["value"])
+
     def test_manual_reading_has_no_measurement_state_class(self):
         specs = {row["unique_id"]: row for row in plan.entity_specs(snapshot())}
         self.assertIsNone(specs["B1:water:temperature"]["state_class"])
@@ -328,11 +395,19 @@ class MarketplaceTests(unittest.TestCase):
         self.assertFalse(hacs.get("content_in_root", False))
         self.assertNotIn("render_readme", hacs)
         self.assertNotIn("filename", hacs)
-        self.assertEqual(manifest["version"], "1.2.0")
+        self.assertEqual(manifest["version"], "1.4.0")
         self.assertEqual(manifest["domain"], "aquarisma")
         self.assertEqual(manifest["categories"][0], "pets")
         self.assertLessEqual(len(manifest["categories"]), 3)
-        self.assertTrue((ROOT / "brand" / "icon.png").is_file())
+        icon = (ROOT / "brand" / "icon.png").read_bytes()
+        self.assertEqual(icon[12:16], b"IHDR")
+        width, height = int.from_bytes(icon[16:20], "big"), int.from_bytes(icon[20:24], "big")
+        self.assertEqual((width, height), (256, 256))
+        hdpi = (ROOT / "brand" / "icon@2x.png").read_bytes()
+        self.assertEqual(
+            (int.from_bytes(hdpi[16:20], "big"), int.from_bytes(hdpi[20:24], "big")),
+            (512, 512),
+        )
         self.assertTrue((ROOT / "translations" / "en.json").is_file())
         self.assertEqual((repo / "custom_components" / "aquarisma").resolve(), ROOT.resolve())
 

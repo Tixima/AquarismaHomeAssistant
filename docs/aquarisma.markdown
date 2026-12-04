@@ -21,6 +21,50 @@ Aquarisma is a hosted aquarium journal. This integration connects one Aquarisma 
 
 Home Assistant talks to your Aquarisma site over HTTPS. It does not use MQTT, a local bridge, or a client secret. The password is entered in the browser and is not stored.
 
+## Discover
+
+Since version 1.3.0 the integration also exposes what Aquarisma Discover features. These values travel inside the existing snapshot, so there is no additional polling.
+
+A service device **Aquarisma Discover** carries: species of the day (name, scientific name, encyclopedia, profile link), species of the week and the active theme.
+
+Each aquarium with the livestock read permission gets **Recommended species** and **Recommendation fit** (0 to 100). The attribute `is_stocking_recommendation` is `false` for plants and for purely informative discoveries. A recommendation is never an invitation to buy or add animals. Reading these sensors does not start any calculation.
+
+Example automation:
+
+```yaml
+automation:
+  - alias: "Announce the species of the day"
+    triggers:
+      - trigger: state
+        entity_id: sensor.aquarisma_discover_species_of_the_day
+    actions:
+      - action: notify.persistent_notification
+        data:
+          title: "Species of the day"
+          message: "{{ states('sensor.aquarisma_discover_species_of_the_day') }}"
+```
+
+## Tablets
+
+Since version 1.4.0 the integration shows the battery of the tablets you manage in Aquarisma. Each tablet reports its charge level and charging state about every five minutes while the tablet page is open. The values travel inside the existing snapshot, so there is no additional polling.
+
+This needs the read permission **Tablet battery** when you connect. Connections made before version 1.4.0 do not have it: sign in again through the reauthentication prompt, or remove and add the integration, and tick the permission. You only see tablets of teams where you are allowed to manage tablets, and only for teams the connection may read. A connection limited to single aquariums sees only tablets bound to one of those aquariums.
+
+Every tablet becomes a device **Aquarisma Tablet <name>** with:
+
+- **Battery** in percent (only when the tablet's browser reports a battery; some browsers do not).
+- **Charging** and **Battery low** (at or below 20 percent and not charging).
+- **Reachable**, which turns off when the tablet has not reported for 15 minutes.
+- **Last report**, a diagnostic timestamp.
+
+A service device **Aquarisma Tablets** adds **Lowest tablet battery**, **Tablets with low battery**, and **Tablets not reachable** for one-line dashboards and notifications. Nothing here can control a tablet, and no login data of a tablet is exposed.
+
+The blueprint `blueprints/automation/aquarisma/tablet_low_battery.yaml` sends a notification when a tablet runs low.
+
+## Aquarium extras
+
+Each aquarium also gets **Days since water change**, a diagnostic **Days running**, and a diagnostic **Locked** state.
+
 ## Prerequisites
 
 - An Aquarisma site you can sign in to.

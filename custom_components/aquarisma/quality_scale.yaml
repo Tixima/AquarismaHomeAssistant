@@ -75,7 +75,7 @@ rules:
     comment: Failed polls mark entities unavailable and do not delete them. A complete snapshot that drops an aquarium removes it instead.
   integration-owner:
     status: done
-    comment: codeowners lists @Tixima, the GitHub account that owns Tixima/AquaVault.
+    comment: codeowners lists @Tixima, the GitHub account that owns this repository.
   log-when-unavailable:
     status: done
     comment: A failed poll raises UpdateFailed with the error code. The coordinator logs that message. Tokens, authorization headers and token responses are not logged.

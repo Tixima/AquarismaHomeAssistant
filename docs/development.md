@@ -6,8 +6,6 @@ The component lives in `custom_components/aquarisma` next to this file's parent,
 python3 tests/test_contract.py
 ```
 
-From the Aquarisma application repository that path is `python3 integrations/home-assistant/tests/test_contract.py`.
-
 That suite checks:
 
 - snapshot ETag and HTTP 304
@@ -43,4 +41,4 @@ A failure here is fixed before a core pytest run. The core run still has to be a
 
 Copy `custom_components/aquarisma` into a Home Assistant config, restart, and add the integration. Point it at the Aquarisma site. For a private lab, HTTP is limited to loopback and private hosts. The return address should stay on My Home Assistant unless the instance has an external URL.
 
-The demo account and the local password are described in `docs/cloud-environment.md`. Do not put that password into the integration, a fixture, or a log.
+Do not put a password or token into the integration, a fixture, or a log.

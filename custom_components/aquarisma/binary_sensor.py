@@ -12,6 +12,13 @@ from .platform import async_setup_platform_entities
 
 PARALLEL_UPDATES = 0
 
+_DEVICE_CLASS = {
+    "problem": BinarySensorDeviceClass.PROBLEM,
+    "battery": BinarySensorDeviceClass.BATTERY,
+    "battery_charging": BinarySensorDeviceClass.BATTERY_CHARGING,
+    "connectivity": BinarySensorDeviceClass.CONNECTIVITY,
+}
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -28,6 +35,4 @@ class AquarismaBinarySensor(AquarismaEntity, BinarySensorEntity):
 
     @property
     def device_class(self) -> BinarySensorDeviceClass | None:
-        if self.spec.get("binary_device_class") == "problem":
-            return BinarySensorDeviceClass.PROBLEM
-        return None
+        return _DEVICE_CLASS.get(self.spec.get("binary_device_class"))

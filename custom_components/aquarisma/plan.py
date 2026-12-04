@@ -194,6 +194,7 @@ def entity_specs(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
         specs.extend(_care(aquarium_id, aquarium, capabilities))
         specs.extend(_livestock(aquarium_id, aquarium, capabilities))
         specs.extend(_inventory(aquarium_id, aquarium, capabilities))
+        specs.extend(_recommendation(aquarium_id, aquarium, capabilities))
         specs.append({
             "unique_id": f"{aquarium_id}:aquarium:volume",
             "aquarium_id": aquarium_id,
@@ -206,6 +207,28 @@ def entity_specs(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
             "enabled_default": True,
             "category": None,
         })
+        if isinstance(aquarium.get("running_days"), int):
+            specs.append({
+                "unique_id": f"{aquarium_id}:aquarium:running_days",
+                "aquarium_id": aquarium_id,
+                "domain": "sensor",
+                "key": "running_days",
+                "translation_key": "running_days",
+                "value": aquarium["running_days"],
+                "unit": "d",
+                "enabled_default": True,
+                "category": "diagnostic",
+                "attributes": {"setup_on": aquarium.get("setup_on")},
+            })
+        if "locked" in aquarium:
+            specs.append(_binary(
+                aquarium_id,
+                "aquarium:locked",
+                "aquarium_locked",
+                bool(aquarium.get("locked")),
+                True,
+                None,
+            ))
         specs.append({
             "unique_id": f"{aquarium_id}:calendar",
             "aquarium_id": aquarium_id,
@@ -216,6 +239,198 @@ def entity_specs(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
             "category": None,
         })
     return specs
+
+
+HUB_PREFIX = "discover:"
+
+# Attributes copied from a featured species; nothing else from the payload is exposed.
+_SPOTLIGHT_ATTRIBUTES = ("date", "ends_on", "scientific_name", "category", "url", "profile_url", "image_url")
+
+
+def hub_specs(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    """Entities of the Discover service: they belong to no single aquarium.
+
+    The ids carry the connection id, so two connections never collide. Older
+    servers send no "discover" block and get no entities.
+    """
+
+    discover = snapshot.get("discover")
+    connection = str(snapshot.get("connection_id") or "")
+    if not isinstance(discover, dict) or not connection:
+        return []
+    hub = f"{HUB_PREFIX}{connection}"
+    day = discover.get("species_of_the_day") if isinstance(discover.get("species_of_the_day"), dict) else {}
+    week = discover.get("species_of_the_week") if isinstance(discover.get("species_of_the_week"), dict) else {}
+    theme = discover.get("active_theme") if isinstance(discover.get("active_theme"), dict) else {}
+
+    def sensor(suffix: str, value: Any, attributes: dict[str, Any] | None = None) -> dict[str, Any]:
+        return {
+            "unique_id": f"{hub}:{suffix}",
+            "aquarium_id": hub,
+            "hub": True,
+            "domain": "sensor",
+            "key": suffix,
+            "translation_key": suffix,
+            "value": _short(value),
+            "attributes": attributes or {},
+            "enabled_default": True,
+            "category": None,
+        }
+
+    def details(entry: dict[str, Any]) -> dict[str, Any]:
+        return {key: entry.get(key) for key in _SPOTLIGHT_ATTRIBUTES if entry.get(key) is not None}
+
+    return [
+        sensor("species_of_the_day", day.get("name"), details(day)),
+        sensor("species_of_the_day_scientific", day.get("scientific_name")),
+        sensor("species_of_the_day_category", day.get("category")),
+        sensor("species_of_the_day_url", day.get("profile_url") or day.get("url")),
+        sensor("species_of_the_week", week.get("name"), details(week)),
+        sensor("active_theme", theme.get("title"), {key: theme.get(key) for key in ("starts_on", "ends_on", "url") if theme.get(key)}),
+    ]
+
+
+TABLET_PREFIX = "tablet:"
+FLEET_PREFIX = "tablets:"
+
+
+def tablet_specs(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    """Entities for the tablets this account may manage.
+
+    Older servers, or a connection without the tablet permission, send no
+    "tablets" block and get no entities. Ids carry the connection id so two
+    connections never create the same entity. Only battery, charging state,
+    and the last report are exposed; nothing here grants control.
+    """
+
+    rows = snapshot.get("tablets")
+    connection = str(snapshot.get("connection_id") or "")
+    if not isinstance(rows, list) or not connection:
+        return []
+    specs: list[dict[str, Any]] = []
+    levels: list[int] = []
+    low = 0
+    offline = 0
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("id"):
+            continue
+        seat = str(row["id"])
+        device = f"{TABLET_PREFIX}{seat}"
+        battery = row.get("battery") if isinstance(row.get("battery"), dict) else None
+        online = bool(row.get("online"))
+        if not online:
+            offline += 1
+        team = row.get("team") if isinstance(row.get("team"), dict) else {}
+        attributes = {
+            key: row.get(key)
+            for key in ("binding", "aquarium_id")
+            if row.get(key) is not None
+        }
+        if team.get("name"):
+            attributes["team"] = team["name"]
+
+        def base(suffix: str, domain: str, **extra: Any) -> dict[str, Any]:
+            return {
+                "unique_id": f"{device}:{connection}:{suffix}",
+                "aquarium_id": device,
+                "device_kind": "tablet",
+                "label": row.get("label"),
+                "team_name": team.get("name"),
+                "domain": domain,
+                "key": suffix,
+                "translation_key": f"tablet_{suffix}",
+                "enabled_default": True,
+                "category": None,
+                **extra,
+            }
+
+        if battery is not None and isinstance(battery.get("level"), int):
+            levels.append(battery["level"])
+            if battery.get("low"):
+                low += 1
+            specs.append(base(
+                "battery", "sensor",
+                value=battery["level"], unit="%", device_class="battery",
+                state_class="measurement", attributes=attributes,
+            ))
+            specs.append(base(
+                "charging", "binary_sensor",
+                value=bool(battery.get("charging")), binary_device_class="battery_charging",
+            ))
+            specs.append(base(
+                "battery_low", "binary_sensor",
+                value=bool(battery.get("low")), binary_device_class="battery",
+            ))
+        specs.append(base(
+            "online", "binary_sensor",
+            value=online, binary_device_class="connectivity", attributes=attributes,
+        ))
+        specs.append(base(
+            "last_report", "sensor",
+            value=row.get("reported_at"), device_class="timestamp", category="diagnostic",
+        ))
+    if specs:
+        fleet = f"{FLEET_PREFIX}{connection}"
+
+        def total(suffix: str, value: Any, **extra: Any) -> dict[str, Any]:
+            return {
+                "unique_id": f"{fleet}:{suffix}",
+                "aquarium_id": fleet,
+                "device_kind": "fleet",
+                "domain": "sensor",
+                "key": suffix,
+                "translation_key": suffix,
+                "value": value,
+                "enabled_default": True,
+                "category": None,
+                **extra,
+            }
+
+        specs.append(total("tablets_lowest_battery", min(levels) if levels else None, unit="%", device_class="battery", state_class="measurement"))
+        specs.append(total("tablets_low", low, state_class="measurement"))
+        specs.append(total("tablets_offline", offline, state_class="measurement"))
+    return specs
+
+
+def _short(value: Any) -> Any:
+    """Home Assistant states are limited to 255 characters."""
+
+    return value[:255] if isinstance(value, str) else value
+
+
+def _recommendation(aquarium_id: str, aquarium: dict[str, Any], capabilities: set[str]) -> list[dict[str, Any]]:
+    data = aquarium.get("discovery")
+    if "livestock.read" not in capabilities or not isinstance(data, dict):
+        return []
+    attributes = {
+        key: data.get(key)
+        for key in ("status", "type", "scientific_name", "profile_url", "confidence", "recommended_count", "is_stocking_recommendation", "date")
+        if data.get(key) is not None
+    }
+    return [
+        {
+            "unique_id": f"{aquarium_id}:discovery:species",
+            "aquarium_id": aquarium_id,
+            "domain": "sensor",
+            "key": "recommended_species",
+            "translation_key": "recommended_species",
+            "value": _short(data.get("name")),
+            "attributes": attributes,
+            "enabled_default": True,
+            "category": None,
+        },
+        {
+            "unique_id": f"{aquarium_id}:discovery:score",
+            "aquarium_id": aquarium_id,
+            "domain": "sensor",
+            "key": "recommendation_score",
+            "translation_key": "recommendation_score",
+            "value": data.get("compatibility_score"),
+            "attributes": {"confidence": data.get("confidence"), "type": data.get("type")},
+            "enabled_default": True,
+            "category": None,
+        },
+    ]
 
 
 def device_ids(snapshot: dict[str, Any]) -> set[str]:
@@ -440,6 +655,19 @@ def _care(aquarium_id: str, aquarium: dict[str, Any], capabilities: set[str]) ->
             "category": None,
             "attributes": {"liters": change.get("last_liters"), "days_since": change.get("days_since")},
         })
+        if isinstance(change.get("days_since"), (int, float)) and not isinstance(change.get("days_since"), bool):
+            specs.append({
+                "unique_id": f"{aquarium_id}:care:days_since_water_change",
+                "aquarium_id": aquarium_id,
+                "domain": "sensor",
+                "key": "days_since_water_change",
+                "translation_key": "days_since_water_change",
+                "value": change["days_since"],
+                "unit": "d",
+                "state_class": "measurement",
+                "enabled_default": True,
+                "category": None,
+            })
     return specs
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "aquarisma"
-CLIENT_VERSION = "1.2.0"
+CLIENT_VERSION = "1.4.0"
 SCHEMA_VERSION = 1
 DEFAULT_POLL = 60
 MIN_POLL = 30
@@ -36,6 +36,7 @@ READ_SCOPES = [
     "care.plans:read",
     "care.water_changes:read",
     "livestock:read",
+    "tablets:read",
 ]
 WRITE_SCOPES = [
     "feeding.logs:create",

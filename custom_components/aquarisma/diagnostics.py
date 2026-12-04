@@ -48,5 +48,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "snapshot_complete": None if snapshot is None else snapshot.get("complete"),
         "schema_version": None if snapshot is None else snapshot.get("schema_version"),
         "aquarium_count": len(aquariums),
+        "tablet_count": len(snapshot.get("tablets") or []) if isinstance(snapshot, dict) else 0,
         "aquariums": aquariums,
     }

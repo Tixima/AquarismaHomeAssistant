@@ -349,6 +349,51 @@
       },
       "inventory_expired": {
         "name": "Food expired"
+      },
+      "species_of_the_day": {
+        "name": "Species of the day"
+      },
+      "species_of_the_day_scientific": {
+        "name": "Species of the day (scientific name)"
+      },
+      "species_of_the_day_category": {
+        "name": "Species of the day (encyclopedia)"
+      },
+      "species_of_the_day_url": {
+        "name": "Species of the day (profile link)"
+      },
+      "species_of_the_week": {
+        "name": "Species of the week"
+      },
+      "active_theme": {
+        "name": "Active theme"
+      },
+      "recommended_species": {
+        "name": "Recommended species"
+      },
+      "recommendation_score": {
+        "name": "Recommendation fit"
+      },
+      "tablet_battery": {
+        "name": "Battery"
+      },
+      "tablet_last_report": {
+        "name": "Last report"
+      },
+      "tablets_lowest_battery": {
+        "name": "Lowest tablet battery"
+      },
+      "tablets_low": {
+        "name": "Tablets with low battery"
+      },
+      "tablets_offline": {
+        "name": "Tablets not reachable"
+      },
+      "running_days": {
+        "name": "Days running"
+      },
+      "days_since_water_change": {
+        "name": "Days since water change"
       }
     },
     "binary_sensor": {
@@ -366,6 +411,18 @@
       },
       "water_change_due": {
         "name": "Water change due"
+      },
+      "tablet_charging": {
+        "name": "Charging"
+      },
+      "tablet_battery_low": {
+        "name": "Battery low"
+      },
+      "tablet_online": {
+        "name": "Reachable"
+      },
+      "aquarium_locked": {
+        "name": "Locked"
       }
     },
     "button": {
